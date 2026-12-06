@@ -29,7 +29,11 @@
         "text": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"giky-insomnia-discovery\",\"version\":\"0.1.0\"}}}"
       },
       "settings": {
-        "followRedirects": false
+        "followRedirects": "off",
+        "cookies": {
+          "send": false,
+          "store": false
+        }
       },
       "scripts": {
         "preRequest": "insomnia.environment.unset('giky_mcp_protocol');\ninsomnia.environment.unset('giky_mcp_session');\n",
@@ -59,7 +63,11 @@
         "text": "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"
       },
       "settings": {
-        "followRedirects": false
+        "followRedirects": "off",
+        "cookies": {
+          "send": false,
+          "store": false
+        }
       },
       "scripts": {
         "preRequest": "const protocol = insomnia.environment.get('giky_mcp_protocol');\nif (!protocol) throw new Error('Run a successful Initialize before sending this request.');\ninsomnia.request.addHeader({key: 'MCP-Protocol-Version', value: protocol});\nconst session = insomnia.environment.get('giky_mcp_session');\nif (session) insomnia.request.addHeader({key: 'Mcp-Session-Id', value: session});\n",
@@ -89,7 +97,11 @@
         "text": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}"
       },
       "settings": {
-        "followRedirects": false
+        "followRedirects": "off",
+        "cookies": {
+          "send": false,
+          "store": false
+        }
       },
       "scripts": {
         "preRequest": "const protocol = insomnia.environment.get('giky_mcp_protocol');\nif (!protocol) throw new Error('Run a successful Initialize before sending this request.');\ninsomnia.request.addHeader({key: 'MCP-Protocol-Version', value: protocol});\nconst session = insomnia.environment.get('giky_mcp_session');\nif (session) insomnia.request.addHeader({key: 'Mcp-Session-Id', value: session});\n",
