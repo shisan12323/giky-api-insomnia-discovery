@@ -1,0 +1,25 @@
+name: Verify the Insomnia MCP discovery collection
+on: [push]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Provision pinned Inso CLI
+        run: |
+          mkdir "$RUNNER_TEMP/inso"
+          curl --fail --silent --show-error --location 'https://github.com/Kong/insomnia/releases/download/core%4013.5.0/inso-linux-x64-13.5.0.tar.xz' --output "$RUNNER_TEMP/inso.tar.xz"
+          echo "08d58d30b7fe046ff6a41f60bace308df71a2532e193c5a165dc4557fca5d5e2  $RUNNER_TEMP/inso.tar.xz" | sha256sum --check
+          tar -C "$RUNNER_TEMP/inso" -xf "$RUNNER_TEMP/inso.tar.xz"
+          executable=$(find "$RUNNER_TEMP/inso" -type f -name inso -print -quit)
+          test -x "$executable"
+          echo "GIKY_INSO=$executable" >> "$GITHUB_ENV"
+          "$executable" --version
+      - name: Run native Inso against two isolated loopback fixtures
+        run: |
+          sudo unshare --net bash -c 'ip link set lo up; exec runuser -u "$1" -- env "PATH=$2" python3 verify.py "$3"' bash "$USER" "$PATH" "$GIKY_INSO"

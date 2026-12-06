@@ -1,0 +1,109 @@
+{
+  "type": "collection.insomnia.rest/5.0",
+  "schema_version": "5.1",
+  "name": "Giky API MCP discovery",
+  "meta": {
+    "id": "wrk_6b6afdd116794348b2f327be95ef42711"
+  },
+  "collection": [
+    {
+      "name": "01 Initialize",
+      "url": "{{ _.mcp_url }}",
+      "method": "POST",
+      "meta": {
+        "id": "req_00000000000000000000000000000001",
+        "sortKey": 1
+      },
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json, text/event-stream"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"giky-insomnia-discovery\",\"version\":\"0.1.0\"}}}"
+      },
+      "settings": {
+        "followRedirects": false
+      },
+      "scripts": {
+        "preRequest": "insomnia.environment.unset('giky_mcp_protocol');\ninsomnia.environment.unset('giky_mcp_session');\n",
+        "afterResponse": "function responseObject(id) {\n  const text = insomnia.response.text();\n  const contentType = (insomnia.response.headers.find(item => item.key.toLowerCase() === 'content-type') || {}).value || '';\n  if (contentType.toLowerCase().includes('text/event-stream')) {\n    const events = text.split(/\\r?\\n\\r?\\n/);\n    for (const event of events) {\n      const data = event.split(/\\r?\\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\\n');\n      if (!data) continue;\n      const packet = JSON.parse(data);\n      if (packet.id === id) return packet;\n    }\n    throw new Error('Expected a completed SSE response for the JSON-RPC ID.');\n  }\n  return JSON.parse(text);\n}\ninsomnia.test('MCP initialize returns a negotiated version and tools capability', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n  const packet = responseObject(1);\n  insomnia.expect(packet.id).to.eql(1);\n  insomnia.expect(packet.jsonrpc).to.eql('2.0');\n  const result = packet.result;\n  insomnia.expect(result && result.capabilities).to.be.an('object');\n  insomnia.expect(result.capabilities.tools).to.be.an('object');\n  insomnia.expect(['2025-11-25', '2025-06-18', '2025-03-26']).to.include(result.protocolVersion);\n  insomnia.environment.set('giky_mcp_protocol', result.protocolVersion);\n  const session = insomnia.response.headers.find(item => item.key.toLowerCase() === 'mcp-session-id');\n  if (session && session.value) insomnia.environment.set('giky_mcp_session', session.value);\n});\n"
+      }
+    },
+    {
+      "name": "02 Acknowledge initialization",
+      "url": "{{ _.mcp_url }}",
+      "method": "POST",
+      "meta": {
+        "id": "req_00000000000000000000000000000002",
+        "sortKey": 2
+      },
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json, text/event-stream"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"
+      },
+      "settings": {
+        "followRedirects": false
+      },
+      "scripts": {
+        "preRequest": "const protocol = insomnia.environment.get('giky_mcp_protocol');\nif (!protocol) throw new Error('Run a successful Initialize before sending this request.');\ninsomnia.request.addHeader({key: 'MCP-Protocol-Version', value: protocol});\nconst session = insomnia.environment.get('giky_mcp_session');\nif (session) insomnia.request.addHeader({key: 'Mcp-Session-Id', value: session});\n",
+        "afterResponse": "insomnia.test('Server acknowledges initialized notification with 202', () => {\n  insomnia.expect(insomnia.response.code).to.eql(202);\n});\n"
+      }
+    },
+    {
+      "name": "03 List public tool definitions",
+      "url": "{{ _.mcp_url }}",
+      "method": "POST",
+      "meta": {
+        "id": "req_00000000000000000000000000000003",
+        "sortKey": 3
+      },
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json, text/event-stream"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}"
+      },
+      "settings": {
+        "followRedirects": false
+      },
+      "scripts": {
+        "preRequest": "const protocol = insomnia.environment.get('giky_mcp_protocol');\nif (!protocol) throw new Error('Run a successful Initialize before sending this request.');\ninsomnia.request.addHeader({key: 'MCP-Protocol-Version', value: protocol});\nconst session = insomnia.environment.get('giky_mcp_session');\nif (session) insomnia.request.addHeader({key: 'Mcp-Session-Id', value: session});\n",
+        "afterResponse": "function responseObject(id) {\n  const text = insomnia.response.text();\n  const contentType = (insomnia.response.headers.find(item => item.key.toLowerCase() === 'content-type') || {}).value || '';\n  if (contentType.toLowerCase().includes('text/event-stream')) {\n    const events = text.split(/\\r?\\n\\r?\\n/);\n    for (const event of events) {\n      const data = event.split(/\\r?\\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\\n');\n      if (!data) continue;\n      const packet = JSON.parse(data);\n      if (packet.id === id) return packet;\n    }\n    throw new Error('Expected a completed SSE response for the JSON-RPC ID.');\n  }\n  return JSON.parse(text);\n}\ninsomnia.test('Tool discovery returns public list_models and get_model input schemas', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n  const packet = responseObject(2);\n  insomnia.expect(packet.id).to.eql(2);\n  insomnia.expect(packet.jsonrpc).to.eql('2.0');\n  const tools = packet.result && packet.result.tools;\n  insomnia.expect(tools).to.be.an('array');\n  for (const name of ['list_models', 'get_model']) {\n    const tool = tools.find(candidate => candidate.name === name);\n    insomnia.expect(tool, name).to.be.an('object');\n    insomnia.expect(tool.inputSchema.type, name).to.eql('object');\n  }\n});\n"
+      }
+    }
+  ],
+  "environments": {
+    "name": "Base Environment",
+    "meta": {
+      "id": "env_6b6afdd116794348b2f327be95ef42711"
+    },
+    "data": {
+      "mcp_url": "http://127.0.0.1:8137/mcp"
+    }
+  }
+}
